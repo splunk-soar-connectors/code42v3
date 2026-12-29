@@ -923,7 +923,7 @@ class Code42V3Connector(BaseConnector):
                 )
 
         try:
-            response = self._client.actors.v1.update_actor(
+            _response = self._client.actors.v1.update_actor(
                 actor=actor_id, notes=notes, start_date=start_date, end_date=end_date
             )
         except Exception as e:
