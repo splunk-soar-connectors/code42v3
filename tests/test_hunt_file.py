@@ -41,7 +41,9 @@ class HuntFileTest(unittest.TestCase):
     def _connector(response):
         connector = Code42V3Connector()
         stream_file = Mock(return_value=response)
-        connector._client = SimpleNamespace(files=SimpleNamespace(v1=SimpleNamespace(stream_file_by_sha256=stream_file)))
+        connector._client = SimpleNamespace(
+            files=SimpleNamespace(v1=SimpleNamespace(stream_file_by_sha256=stream_file))
+        )
         return connector, stream_file
 
     @staticmethod

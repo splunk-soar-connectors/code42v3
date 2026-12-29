@@ -48,7 +48,9 @@ class Code42v3OnPoll:
         last_time = self._get_saved_last_time()
 
         if last_time is None:  # first run. No last time found.
-            self._connector.debug_print(f"no last time found, getting initial poll start date: {config.get('initial_poll_start_date')}")
+            self._connector.debug_print(
+                f"no last time found, getting initial poll start date: {config.get('initial_poll_start_date')}"
+            )
             start_dt, start_err = self._coerce_to_datetime(config.get("initial_poll_start_date"))
             end_dt, end_err = self._coerce_to_datetime(config.get("initial_poll_end_date"))
             error = None
@@ -61,7 +63,9 @@ class Code42v3OnPoll:
                 error = ValueError("; ".join(msgs))
             return start_dt, end_dt, error
         else:  # subsequent runs. Last time found.
-            self._connector.debug_print(f"last time found, setting start date to last time: {last_time}")
+            self._connector.debug_print(
+                f"last time found, setting start date to last time: {last_time}"
+            )
             start_dt, start_err = self._coerce_to_datetime(last_time)
             end_dt = now_utc
             return start_dt, end_dt, start_err
@@ -123,9 +127,14 @@ class Code42v3OnPoll:
         overlap_hours = config.get("overlap_hours", 10)
         severity_filter = config.get("severity_filter", "low,medium,high,critical")
         severity_filter_list = [severity.strip().lower() for severity in severity_filter.split(",")]
-        risk_score_filter_list = [self._get_risk_score_from_sevirity(severity) for severity in severity_filter_list]
+        risk_score_filter_list = [
+            self._get_risk_score_from_sevirity(severity) for severity in severity_filter_list
+        ]
         if -1 in risk_score_filter_list:
-            return action_result.set_status(phantom.APP_ERROR, "Invalid severity filter. Expected values are: low, medium, high, critical")
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                "Invalid severity filter. Expected values are: low, medium, high, critical",
+            )
         container_count = param.get("container_count", DEFAULT_CONTAINER_COUNT)
         artifact_count = param.get("artifact_count", DEFAULT_ARTIFACT_COUNT)
         self._poll_response_bytes = 0
@@ -138,19 +147,27 @@ class Code42v3OnPoll:
             except ValueError as exc:
                 return action_result.set_status(phantom.APP_ERROR, f"Invalid source_id: {exc}")
             try:
-                session_details = Session.parse_obj(self._get_bounded_json(f"/v1/sessions/{encoded_session_id}"))
+                session_details = Session.parse_obj(
+                    self._get_bounded_json(f"/v1/sessions/{encoded_session_id}")
+                )
                 file_events = self._get_session_events(session_details.session_id, artifact_count)
                 container_id = self._create_or_update_container(session_details)
                 if container_id is None:
                     raise RuntimeError("Error creating or updating container")
                 self._save_artifacts_from_file_event(container_id, file_events, artifact_count)
             except Exception as exc:
-                self._connector.debug_print(f"error ingesting requested session {session_id}: {exc}")
-                return action_result.set_status(phantom.APP_ERROR, f"Error ingesting requested session: {exc}")
+                self._connector.debug_print(
+                    f"error ingesting requested session {session_id}: {exc}"
+                )
+                return action_result.set_status(
+                    phantom.APP_ERROR, f"Error ingesting requested session: {exc}"
+                )
         else:
             start_dt, end_dt, dt_error = self._get_date_parameters()
             if dt_error:
-                return action_result.set_status(phantom.APP_ERROR, f"Invalid date parameter: {dt_error}")
+                return action_result.set_status(
+                    phantom.APP_ERROR, f"Invalid date parameter: {dt_error}"
+                )
             # Apply defaults if values are missing (caller decision)
             if start_dt is None:
                 start_dt = datetime.now(UTC) - timedelta(days=30)
@@ -168,46 +185,70 @@ class Code42v3OnPoll:
                 )
             except Exception as e:
                 self._connector.debug_print(f"error retrieving sessions: {e}")
-                return action_result.set_status(phantom.APP_ERROR, f"Error retrieving sessions: {e}")
+                return action_result.set_status(
+                    phantom.APP_ERROR, f"Error retrieving sessions: {e}"
+                )
 
             if session_limit_reached:
-                self._connector.debug_print(f"session processing limit of {MAX_POLL_SESSIONS} reached; remaining sessions will be retried")
+                self._connector.debug_print(
+                    f"session processing limit of {MAX_POLL_SESSIONS} reached; remaining sessions will be retried"
+                )
 
             added_container_count = 0
             checkpoint_blocked = False
             for session in sessions:
                 last_updated_dt, last_updated_err = self._coerce_to_datetime(session.last_updated)
                 if last_updated_err:
-                    self._connector.debug_print(f"error coercing session.last_updated: {last_updated_err}, skipping session")
+                    self._connector.debug_print(
+                        f"error coercing session.last_updated: {last_updated_err}, skipping session"
+                    )
                     checkpoint_blocked = True
-                    phantom_status = action_result.set_status(phantom.APP_ERROR, "One or more sessions could not be ingested")
+                    phantom_status = action_result.set_status(
+                        phantom.APP_ERROR, "One or more sessions could not be ingested"
+                    )
                     continue
                 # check if container already exists for the session.
                 try:
-                    container_id = self._connector._get_existing_container_id_for_sdi(session.session_id)
+                    container_id = self._connector._get_existing_container_id_for_sdi(
+                        session.session_id
+                    )
                 except Exception as e:
-                    self._connector.debug_print(f"error checking for an existing container for session {session.session_id}: {e}")
-                    phantom_status = action_result.set_status(phantom.APP_ERROR, "One or more sessions could not be ingested")
+                    self._connector.debug_print(
+                        f"error checking for an existing container for session {session.session_id}: {e}"
+                    )
+                    phantom_status = action_result.set_status(
+                        phantom.APP_ERROR, "One or more sessions could not be ingested"
+                    )
                     checkpoint_blocked = True
                     continue
                 if container_id is not None:
-                    self._connector.debug_print(f"container id: {container_id} found for session {session.session_id}")
+                    self._connector.debug_print(
+                        f"container id: {container_id} found for session {session.session_id}"
+                    )
                     try:
                         container_metadata = self._connector._get_container(container_id)
                         if container_metadata is None:
                             raise RuntimeError(f"Container {container_id} no longer exists")
                         file_events = self._get_session_events(session.session_id, artifact_count)
                     except Exception as e:
-                        self._connector.debug_print(f"error reconciling existing session {session.session_id}: {e}")
-                        phantom_status = action_result.set_status(phantom.APP_ERROR, "One or more sessions could not be ingested")
+                        self._connector.debug_print(
+                            f"error reconciling existing session {session.session_id}: {e}"
+                        )
+                        phantom_status = action_result.set_status(
+                            phantom.APP_ERROR, "One or more sessions could not be ingested"
+                        )
                         checkpoint_blocked = True
                         continue
-                    container_update_dt, container_update_err = self._coerce_to_datetime(container_metadata.get("container_update_time", None))
+                    container_update_dt, container_update_err = self._coerce_to_datetime(
+                        container_metadata.get("container_update_time", None)
+                    )
                     if container_update_err:
                         self._connector.debug_print(
                             f"error coercing container update time for session {session.session_id}: {container_update_err}"
                         )
-                        phantom_status = action_result.set_status(phantom.APP_ERROR, "One or more sessions could not be ingested")
+                        phantom_status = action_result.set_status(
+                            phantom.APP_ERROR, "One or more sessions could not be ingested"
+                        )
                         checkpoint_blocked = True
                         continue
                     if container_update_dt is None or last_updated_dt > container_update_dt:
@@ -217,7 +258,9 @@ class Code42v3OnPoll:
                         )
                         container_id = self._create_or_update_container(session)
                         if container_id is None:
-                            phantom_status = action_result.set_status(phantom.APP_ERROR, "error creating or updating container(s)")
+                            phantom_status = action_result.set_status(
+                                phantom.APP_ERROR, "error creating or updating container(s)"
+                            )
                             checkpoint_blocked = True
                             continue
                     else:
@@ -225,33 +268,53 @@ class Code42v3OnPoll:
                             f"container update time {container_update_dt} is after last updated time {last_updated_dt}, reconciling artifacts only"
                         )
                     try:
-                        self._save_artifacts_from_file_event(container_id, file_events, artifact_count)
+                        self._save_artifacts_from_file_event(
+                            container_id, file_events, artifact_count
+                        )
                     except Exception as e:
-                        self._connector.debug_print(f"error saving artifacts for session {session.session_id}: {e}")
-                        phantom_status = action_result.set_status(phantom.APP_ERROR, "One or more sessions could not be ingested")
+                        self._connector.debug_print(
+                            f"error saving artifacts for session {session.session_id}: {e}"
+                        )
+                        phantom_status = action_result.set_status(
+                            phantom.APP_ERROR, "One or more sessions could not be ingested"
+                        )
                         checkpoint_blocked = True
                         continue
                 else:
                     # if container does not exist, create a new container with session details.
-                    self._connector.debug_print(f"container does not exist for session {session.session_id}, creating new container")
+                    self._connector.debug_print(
+                        f"container does not exist for session {session.session_id}, creating new container"
+                    )
                     try:
                         file_events = self._get_session_events(session.session_id, artifact_count)
                     except Exception as e:
-                        self._connector.debug_print(f"error retrieving events for session {session.session_id}: {e}")
-                        phantom_status = action_result.set_status(phantom.APP_ERROR, "One or more sessions could not be ingested")
+                        self._connector.debug_print(
+                            f"error retrieving events for session {session.session_id}: {e}"
+                        )
+                        phantom_status = action_result.set_status(
+                            phantom.APP_ERROR, "One or more sessions could not be ingested"
+                        )
                         checkpoint_blocked = True
                         continue
                     container_id = self._create_or_update_container(session)
                     if container_id is None:
-                        phantom_status = action_result.set_status(phantom.APP_ERROR, "error creating or updating container(s)")
+                        phantom_status = action_result.set_status(
+                            phantom.APP_ERROR, "error creating or updating container(s)"
+                        )
                         checkpoint_blocked = True
                         continue
                     added_container_count += 1
                     try:
-                        self._save_artifacts_from_file_event(container_id, file_events, artifact_count)
+                        self._save_artifacts_from_file_event(
+                            container_id, file_events, artifact_count
+                        )
                     except Exception as e:
-                        self._connector.debug_print(f"error saving artifacts for session {session.session_id}: {e}")
-                        phantom_status = action_result.set_status(phantom.APP_ERROR, "One or more sessions could not be ingested")
+                        self._connector.debug_print(
+                            f"error saving artifacts for session {session.session_id}: {e}"
+                        )
+                        phantom_status = action_result.set_status(
+                            phantom.APP_ERROR, "One or more sessions could not be ingested"
+                        )
                         checkpoint_blocked = True
                         continue
                 if not checkpoint_blocked:
@@ -292,7 +355,9 @@ class Code42v3OnPoll:
                 if response_bytes > MAX_POLL_RESPONSE_BYTES:
                     raise ValueError(f"Response exceeded the {MAX_POLL_RESPONSE_BYTES}-byte limit")
                 if self._poll_response_bytes > MAX_POLL_TOTAL_RESPONSE_BYTES:
-                    raise ValueError(f"Poll responses exceeded the {MAX_POLL_TOTAL_RESPONSE_BYTES}-byte limit")
+                    raise ValueError(
+                        f"Poll responses exceeded the {MAX_POLL_TOTAL_RESPONSE_BYTES}-byte limit"
+                    )
                 chunks.append(chunk)
             return json.loads(b"".join(chunks))
 
@@ -318,7 +383,9 @@ class Code42v3OnPoll:
         if page.total_count is None or page.total_count < 0:
             raise ValueError("Session response did not contain a valid totalCount")
         if len(items) > POLL_SESSION_PAGE_SIZE or page.total_count < len(items):
-            raise ValueError("Session response was inconsistent with the requested page size or totalCount")
+            raise ValueError(
+                "Session response was inconsistent with the requested page size or totalCount"
+            )
         page.items = items
         return page
 
@@ -345,7 +412,9 @@ class Code42v3OnPoll:
             raise ValueError("Unable to select a non-empty session window within the polling limit")
         return selected[0], selected[1], True
 
-    def _collect_session_window(self, start_time, end_time, severities, expected_count, first_page=None):
+    def _collect_session_window(
+        self, start_time, end_time, severities, expected_count, first_page=None
+    ):
         if expected_count == 0:
             return []
 
@@ -354,7 +423,9 @@ class Code42v3OnPoll:
         seen_ids = set()
         for page_num in range(page_count):
             page = (
-                first_page if page_num == 0 and first_page is not None else self._get_sessions_page(start_time, end_time, severities, page_num)
+                first_page
+                if page_num == 0 and first_page is not None
+                else self._get_sessions_page(start_time, end_time, severities, page_num)
             )
             if page.total_count != expected_count:
                 raise ValueError("Session totalCount changed during pagination")
@@ -380,12 +451,18 @@ class Code42v3OnPoll:
 
     def _get_bounded_sessions(self, start_time, end_time, severities):
         """Retrieve a stable, bounded oldest begin-time window without trusting one offset pass."""
-        window_end, first_page, limited_window = self._select_session_window(start_time, end_time, severities)
+        window_end, first_page, limited_window = self._select_session_window(
+            start_time, end_time, severities
+        )
         expected_count = first_page.total_count
-        first_pass = self._collect_session_window(start_time, window_end, severities, expected_count, first_page)
+        first_pass = self._collect_session_window(
+            start_time, window_end, severities, expected_count, first_page
+        )
         first_ids = tuple(session.session_id for session in first_pass)
         del first_pass
-        second_pass = self._collect_session_window(start_time, window_end, severities, expected_count)
+        second_pass = self._collect_session_window(
+            start_time, window_end, severities, expected_count
+        )
         if tuple(session.session_id for session in second_pass) != first_ids:
             raise ValueError("Session pagination changed between verification passes")
         second_pass.sort(key=self._session_begin_sort_key)
@@ -455,14 +532,20 @@ class Code42v3OnPoll:
 
     def _create_or_update_container(self, session_details):
         try:
-            container_id = self._connector._get_existing_container_id_for_sdi(session_details.session_id)
+            container_id = self._connector._get_existing_container_id_for_sdi(
+                session_details.session_id
+            )
         except Exception as e:
             self._connector.debug_print(f"error checking for an existing container: {e}")
             return None
         if container_id:
-            severity_score = self._normalize_severity(self._get_session_severity_from_scores(session_details.scores))
+            severity_score = self._normalize_severity(
+                self._get_session_severity_from_scores(session_details.scores)
+            )
             try:
-                self._connector._update_container(container_id, session_details.dict(), severity_score)
+                self._connector._update_container(
+                    container_id, session_details.dict(), severity_score
+                )
             except Exception as e:
                 self._connector.debug_print(f"error updating container: {e}")
                 return None
@@ -470,7 +553,9 @@ class Code42v3OnPoll:
         else:
             container_json = self._create_container_payload(session_details)
             try:
-                saved_successfully, error, container_id = self._connector.save_container(container_json)
+                saved_successfully, error, container_id = self._connector.save_container(
+                    container_json
+                )
             except Exception as e:
                 self._connector.debug_print(f"error creating container: {e}")
                 return None
@@ -525,7 +610,9 @@ class Code42v3OnPoll:
             "name": activity_summary or f"Code42 session {display_session_id}",
             "type": session_details.type,
             "data": json.loads(session_details.json()),
-            "severity": self._normalize_severity(self._get_session_severity_from_scores(session_details.scores)),
+            "severity": self._normalize_severity(
+                self._get_session_severity_from_scores(session_details.scores)
+            ),
             "description": _strip_unicode_format_controls(session_details.context_summary),
             "source_data_identifier": session_details.session_id,
             "label": self._get_container_label(),
@@ -536,7 +623,9 @@ class Code42v3OnPoll:
         artifact_dict = {
             "name": "Code42 File Event Artifact",
             "container_id": container_id,
-            "severity": self._normalize_severity(file_event.risk.severity) if file_event.risk.severity else "low",
+            "severity": self._normalize_severity(file_event.risk.severity)
+            if file_event.risk.severity
+            else "low",
             "label": file_event.event.detector_display_name,
             "cef": cef,
             "data": json.loads(file_event.json()),
@@ -692,7 +781,9 @@ def _init_cef_dict(file_event):
         _set_if_value("fname", getattr(file_metadata, "name", None))
         _set_if_value("fsize", getattr(file_metadata, "size_in_bytes", None))
         _set_if_value("fileCreateTime", _to_cef_timestamp(getattr(file_metadata, "created", None)))
-        _set_if_value("fileModificationTime", _to_cef_timestamp(getattr(file_metadata, "modified", None)))
+        _set_if_value(
+            "fileModificationTime", _to_cef_timestamp(getattr(file_metadata, "modified", None))
+        )
         if file_hash := getattr(file_metadata, "hash", None):
             _set_if_value("fileHashMd5", getattr(file_hash, "md5", None))
             _set_if_value("fileHashSha256", getattr(file_hash, "sha256", None))
@@ -710,25 +801,35 @@ def _init_cef_dict(file_event):
 
     suser_candidates = []
     if source and getattr(source, "email", None):
-        suser_candidates.extend([getattr(source.email, "sender", None), getattr(source.email, "from_", None)])
+        suser_candidates.extend(
+            [getattr(source.email, "sender", None), getattr(source.email, "from_", None)]
+        )
     if user:
         suser_candidates.append(getattr(user, "email", None))
     if suser_candidates:
-        _set_if_value("suser", next((candidate for candidate in suser_candidates if candidate), None))
+        _set_if_value(
+            "suser", next((candidate for candidate in suser_candidates if candidate), None)
+        )
 
     if source:
         _set_if_value("dvchost", getattr(source, "domain", None))
         _set_if_value("shost", getattr(source, "name", None))
         source_ip = getattr(source, "ip", None)
         _set_if_value("src", source_ip or getattr(destination, "ip", None))
-        source_service_name = getattr(source, "account_name", None) or getattr(source, "name", None) or getattr(source, "category", None)
+        source_service_name = (
+            getattr(source, "account_name", None)
+            or getattr(source, "name", None)
+            or getattr(source, "category", None)
+        )
         if not source_service_name and event:
             source_service_name = getattr(event, "observer", None)
         _set_if_value("sourceServiceName", source_service_name)
 
     if destination:
         destination_service_name = (
-            getattr(destination, "account_name", None) or getattr(destination, "name", None) or getattr(destination, "category", None)
+            getattr(destination, "account_name", None)
+            or getattr(destination, "name", None)
+            or getattr(destination, "category", None)
         )
         _set_if_value("destinationServiceName", destination_service_name)
 
@@ -760,7 +861,9 @@ def _init_cef_dict(file_event):
     if removable_media:
         _set_if_value("cn1", getattr(removable_media, "capacity", None))
         _set_if_value("cs1", getattr(removable_media, "bus_type", None))
-        media_name = getattr(removable_media, "media_name", None) or getattr(removable_media, "name", None)
+        media_name = getattr(removable_media, "media_name", None) or getattr(
+            removable_media, "name", None
+        )
         _set_if_value("cs2", getattr(removable_media, "vendor", None))
         _set_if_value("cs3", media_name)
         _set_if_value("cs4", getattr(removable_media, "serial_number", None))
@@ -774,7 +877,9 @@ def _init_cef_dict(file_event):
         if score is not None:
             message_bits.append(f"score={score}")
         indicators = getattr(risk, "indicators", None) or []
-        message_bits.extend(indicator.name for indicator in indicators if getattr(indicator, "name", None))
+        message_bits.extend(
+            indicator.name for indicator in indicators if getattr(indicator, "name", None)
+        )
         trust_reason = getattr(risk, "trust_reason", None)
         if trust_reason:
             message_bits.append(f"trustReason={trust_reason}")

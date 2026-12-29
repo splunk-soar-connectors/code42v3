@@ -79,7 +79,9 @@ class _BoundedAPIClientAuth(APIClientAuth):
             response.raise_for_status()
             content_length = response.headers.get("Content-Length")
             if content_length and int(content_length) > MAX_AUTH_RESPONSE_BYTES:
-                raise ValueError(f"OAuth response exceeded the {MAX_AUTH_RESPONSE_BYTES}-byte limit")
+                raise ValueError(
+                    f"OAuth response exceeded the {MAX_AUTH_RESPONSE_BYTES}-byte limit"
+                )
 
             chunks = []
             response_bytes = 0
@@ -88,7 +90,9 @@ class _BoundedAPIClientAuth(APIClientAuth):
                     continue
                 response_bytes += len(chunk)
                 if response_bytes > MAX_AUTH_RESPONSE_BYTES:
-                    raise ValueError(f"OAuth response exceeded the {MAX_AUTH_RESPONSE_BYTES}-byte limit")
+                    raise ValueError(
+                        f"OAuth response exceeded the {MAX_AUTH_RESPONSE_BYTES}-byte limit"
+                    )
                 chunks.append(chunk)
             self.token_response = AuthResponse.parse_raw(b"".join(chunks))
 
@@ -102,7 +106,9 @@ class Code42FileHashMismatchError(Exception):
 
 class Code42FileTooLargeError(Exception):
     def __init__(self):
-        super().__init__(f"Downloaded file exceeds the maximum allowed size of {MAX_HUNT_FILE_BYTES} bytes.")
+        super().__init__(
+            f"Downloaded file exceeds the maximum allowed size of {MAX_HUNT_FILE_BYTES} bytes."
+        )
 
 
 class Code42V3Connector(BaseConnector):
@@ -130,16 +136,24 @@ class Code42V3Connector(BaseConnector):
         if parameter is not None:
             try:
                 if not float(parameter).is_integer():
-                    return action_result.set_status(phantom.APP_ERROR, CODE42V3_VALID_INT_MSG.format(param=key)), None
+                    return action_result.set_status(
+                        phantom.APP_ERROR, CODE42V3_VALID_INT_MSG.format(param=key)
+                    ), None
 
                 parameter = int(parameter)
             except:
-                return action_result.set_status(phantom.APP_ERROR, CODE42V3_VALID_INT_MSG.format(param=key)), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, CODE42V3_VALID_INT_MSG.format(param=key)
+                ), None
 
             if parameter < 0:
-                return action_result.set_status(phantom.APP_ERROR, CODE42V3_NON_NEG_INT_MSG.format(param=key)), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, CODE42V3_NON_NEG_INT_MSG.format(param=key)
+                ), None
             if not allow_zero and parameter == 0:
-                return action_result.set_status(phantom.APP_ERROR, CODE42V3_NON_NEG_NON_ZERO_INT_MSG.format(param=key)), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, CODE42V3_NON_NEG_NON_ZERO_INT_MSG.format(param=key)
+                ), None
 
         return phantom.APP_SUCCESS, parameter
 
@@ -182,7 +196,9 @@ class Code42V3Connector(BaseConnector):
             response = requests.get(url, verify=get_verify_ssl_setting(), timeout=30)
             response.raise_for_status()
         except Exception as e:
-            raise RuntimeError("Encountered an error getting the existing container ID from Phantom.") from e
+            raise RuntimeError(
+                "Encountered an error getting the existing container ID from Phantom."
+            ) from e
 
         container_data = response.json()
         if "data" not in container_data or len(container_data["data"]) == 0:
@@ -301,9 +317,13 @@ class Code42V3Connector(BaseConnector):
         self.save_progress("Getting session details")
         session_id = param.get("session_id")
         try:
-            session_details = self._client.sessions.v1.get_session_details(_quote_path_segment(session_id))
+            session_details = self._client.sessions.v1.get_session_details(
+                _quote_path_segment(session_id)
+            )
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to get session details for {session_id}. Error: {e!s}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Failed to get session details for {session_id}. Error: {e!s}"
+            )
         action_result.add_data(session_details.dict())
         action_result.update_summary(
             {
@@ -313,7 +333,9 @@ class Code42V3Connector(BaseConnector):
                 "last_updated": session_details.last_updated,
             }
         )
-        return action_result.set_status(phantom.APP_SUCCESS, "Session details retrieved successfully")
+        return action_result.set_status(
+            phantom.APP_SUCCESS, "Session details retrieved successfully"
+        )
 
     def _handle_search_sessions(self, param, action_result):
         """
@@ -333,11 +355,15 @@ class Code42V3Connector(BaseConnector):
         if start_date := param.get("start_date"):
             is_valid, error = self._is_valid_date(start_date)
             if not is_valid:
-                return action_result.set_status(phantom.APP_ERROR, f"Invalid start date. Error: {error}")
+                return action_result.set_status(
+                    phantom.APP_ERROR, f"Invalid start date. Error: {error}"
+                )
         if end_date := param.get("end_date"):
             is_valid, error = self._is_valid_date(end_date)
             if not is_valid:
-                return action_result.set_status(phantom.APP_ERROR, f"Invalid end date. Error: {error}")
+                return action_result.set_status(
+                    phantom.APP_ERROR, f"Invalid end date. Error: {error}"
+                )
 
         input_states = None
         if val := param.get("session_state", ""):
@@ -347,10 +373,15 @@ class Code42V3Connector(BaseConnector):
             is_valid = all(state in valid_states for state in input_states)
             if not is_valid:
                 return action_result.set_status(
-                    phantom.APP_ERROR, "Invalid session state. Expected values are: {}".format(", ".join(valid_states))
+                    phantom.APP_ERROR,
+                    "Invalid session state. Expected values are: {}".format(
+                        ", ".join(valid_states)
+                    ),
                 )
         if results_count:
-            ret_val, results_count = self._validate_integer(action_result, results_count, "results_count")
+            ret_val, results_count = self._validate_integer(
+                action_result, results_count, "results_count"
+            )
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
         else:
@@ -363,7 +394,9 @@ class Code42V3Connector(BaseConnector):
                 states=input_states,
             )
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to search sessions. Error: {e!s}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Failed to search sessions. Error: {e!s}"
+            )
 
         session_ids = []
         session_count = 0
@@ -421,7 +454,10 @@ class Code42V3Connector(BaseConnector):
             risk_severity = param.get("risk_severity").strip().upper()
             valid_severities = [e.value for e in RiskSeverity]
             if risk_severity not in valid_severities:
-                return action_result.set_status(phantom.APP_ERROR, f"Invalid risk severity. Expected values are: {valid_severities}")
+                return action_result.set_status(
+                    phantom.APP_ERROR,
+                    f"Invalid risk severity. Expected values are: {valid_severities}",
+                )
             query = query.equals("risk.severity", risk_severity)
         if param.get("risk_trust_reason"):
             vals = param.get("risk_trust_reason")
@@ -452,13 +488,17 @@ class Code42V3Connector(BaseConnector):
                 risk_score_val = float(param.get("risk_score_gt"))
                 query = query.greater_than("risk.score", risk_score_val)
             except Exception:
-                return action_result.set_status(phantom.APP_ERROR, "Code42: risk_score_gt must be numeric")
+                return action_result.set_status(
+                    phantom.APP_ERROR, "Code42: risk_score_gt must be numeric"
+                )
         if param.get("untrusted_only"):
             query = query.does_not_exist("risk.trustReason")
 
         # Pagination with max_results
         max_results = param.get("max_results", MAX_RESULTS_DEFAULT)
-        ret_val, max_results = self._validate_integer(action_result, max_results, CODE42V3_MAX_RESULTS_KEY)
+        ret_val, max_results = self._validate_integer(
+            action_result, max_results, CODE42V3_MAX_RESULTS_KEY
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
@@ -502,7 +542,17 @@ class Code42V3Connector(BaseConnector):
         {"matches_any": true}
         {"subquery": [{"query": {...}}]
         """
-        ops = ("equals", "not_equals", "exists", "does_not_exist", "greater_than", "less_than", "is_any", "is_none", "date_range")
+        ops = (
+            "equals",
+            "not_equals",
+            "exists",
+            "does_not_exist",
+            "greater_than",
+            "less_than",
+            "is_any",
+            "is_none",
+            "date_range",
+        )
 
         # matches_any flips group clause to OR
         if filters_dict.get("matches_any"):
@@ -532,7 +582,9 @@ class Code42V3Connector(BaseConnector):
                     query = getattr(query, op)(term)
                 elif op == "date_range":
                     term = item.get("term")
-                    query = query.date_range(term=term, start_date=item.get("start_date"), end_date=item.get("end_date"))
+                    query = query.date_range(
+                        term=term, start_date=item.get("start_date"), end_date=item.get("end_date")
+                    )
 
         # Subquery support
         subgroups = filters_dict.get("subquery")
@@ -557,18 +609,24 @@ class Code42V3Connector(BaseConnector):
             try:
                 filters_dict = json.loads(filters_json)
             except Exception as ex:
-                return action_result.set_status(phantom.APP_ERROR, f"Code42: Invalid filters_json: {ex}")
+                return action_result.set_status(
+                    phantom.APP_ERROR, f"Code42: Invalid filters_json: {ex}"
+                )
 
             try:
                 query = self._apply_query_filters(query, filters_dict)
             except Exception as ex:
-                return action_result.set_status(phantom.APP_ERROR, f"Code42: Failed to apply filters_json: {ex}")
+                return action_result.set_status(
+                    phantom.APP_ERROR, f"Code42: Failed to apply filters_json: {ex}"
+                )
         else:
             return action_result.set_status(phantom.APP_ERROR, "filters_json parameter is required")
 
         # Pagination with max_results
         max_results = param.get("max_results", MAX_RESULTS_DEFAULT)
-        ret_val, max_results = self._validate_integer(action_result, max_results, CODE42V3_MAX_RESULTS_KEY)
+        ret_val, max_results = self._validate_integer(
+            action_result, max_results, CODE42V3_MAX_RESULTS_KEY
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
@@ -589,7 +647,9 @@ class Code42V3Connector(BaseConnector):
                     break
                 query.page_token = response.next_pg_token
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to run advanced query. Error: {e!s}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Failed to run advanced query. Error: {e!s}"
+            )
         action_result.update_summary({"total_count": returned})
         return action_result.set_status(phantom.APP_SUCCESS)
 
@@ -611,15 +671,21 @@ class Code42V3Connector(BaseConnector):
         state = param.get("session_state").strip().upper()
         valid_states = {e.value for e in SessionStates}
         if state not in valid_states:
-            return action_result.set_status(phantom.APP_ERROR, f"Invalid session state. Expected values are: {valid_states}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Invalid session state. Expected values are: {valid_states}"
+            )
         try:
-            responses = self._client.sessions.v1.update_state_by_id(session_ids=session_ids, new_state=SessionStates(state))
+            responses = self._client.sessions.v1.update_state_by_id(
+                session_ids=session_ids, new_state=SessionStates(state)
+            )
         except HTTPError as e:
             error_detail = self._extract_http_errors(e)
             error_message = f"Failed to update session state. Error: {e!s}. Details: {error_detail}"
             return action_result.set_status(phantom.APP_ERROR, error_message)
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to update session state. Error: {e!s}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Failed to update session state. Error: {e!s}"
+            )
         failed_count = 0
         failure_messages = ""
         phantom_status = phantom.APP_SUCCESS
@@ -628,7 +694,9 @@ class Code42V3Connector(BaseConnector):
                 phantom_status = phantom.APP_ERROR
                 failure_messages += f"{response.text}\n\n"
                 failed_count += 1
-        status_message = f"Successfully set session state to {state} for all {len(session_ids)} session(s)"
+        status_message = (
+            f"Successfully set session state to {state} for all {len(session_ids)} session(s)"
+        )
         if failed_count > 0:
             status_message = f"Session state set to {state} successfully for {len(session_ids) - failed_count} session(s), failed for {failed_count} session(s). Failure details: {failure_messages}"
         action_result.update_summary(
@@ -656,9 +724,13 @@ class Code42V3Connector(BaseConnector):
         username = param.get("username")
 
         try:
-            users_iter = self._client.users.v1.iter_all(active=active, blocked=blocked, username=username)
+            users_iter = self._client.users.v1.iter_all(
+                active=active, blocked=blocked, username=username
+            )
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to list users. Error: {e!s}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Failed to list users. Error: {e!s}"
+            )
 
         count = 0
         for user in users_iter:
@@ -679,9 +751,13 @@ class Code42V3Connector(BaseConnector):
         user_id = param.get("user_id").strip()
         try:
             user_id = _validate_identifier(user_id)
-            user = self._client.users.v1.get_user(user_id if "@" in user_id else _quote_path_segment(user_id))
+            user = self._client.users.v1.get_user(
+                user_id if "@" in user_id else _quote_path_segment(user_id)
+            )
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to get user {user_id}. Error: {e!s}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Failed to get user {user_id}. Error: {e!s}"
+            )
         action_result.add_data(json.loads(user.json()))
         action_result.update_summary(
             {
@@ -691,7 +767,9 @@ class Code42V3Connector(BaseConnector):
                 "blocked": user.blocked,
             }
         )
-        return action_result.set_status(phantom.APP_SUCCESS, f"User with id {user_id} retrieved successfully")
+        return action_result.set_status(
+            phantom.APP_SUCCESS, f"User with id {user_id} retrieved successfully"
+        )
 
     def _handle_deactivate_user(self, param, action_result):
         """
@@ -705,14 +783,19 @@ class Code42V3Connector(BaseConnector):
         try:
             response = self._client.users.v1.deactivate(user_id)
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to deactivate user {user_id}. Error: {e!s}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Failed to deactivate user {user_id}. Error: {e!s}"
+            )
 
         if response.ok:
             action_result.update_summary({"user_id": user_id, "deactivated": True})
-            return action_result.set_status(phantom.APP_SUCCESS, f"User with id {user_id} deactivated successfully")
+            return action_result.set_status(
+                phantom.APP_SUCCESS, f"User with id {user_id} deactivated successfully"
+            )
 
         return action_result.set_status(
-            phantom.APP_ERROR, f"Failed to deactivate user {user_id}. Status code: {response.status_code}. Response: {response.text}"
+            phantom.APP_ERROR,
+            f"Failed to deactivate user {user_id}. Status code: {response.status_code}. Response: {response.text}",
         )
 
     def _handle_reactivate_user(self, param, action_result):
@@ -728,14 +811,19 @@ class Code42V3Connector(BaseConnector):
         try:
             response = self._client.users.v1.activate(user_id)
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to reactivate user {user_id}. Error: {e!s}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Failed to reactivate user {user_id}. Error: {e!s}"
+            )
 
         if response.ok:
             action_result.update_summary({"user_id": user_id, "reactivated": True})
-            return action_result.set_status(phantom.APP_SUCCESS, f"User with id {user_id} reactivated successfully")
+            return action_result.set_status(
+                phantom.APP_SUCCESS, f"User with id {user_id} reactivated successfully"
+            )
 
         return action_result.set_status(
-            phantom.APP_ERROR, f"Failed to reactivate user {user_id}. Status code: {response.status_code}. Response: {response.text}"
+            phantom.APP_ERROR,
+            f"Failed to reactivate user {user_id}. Status code: {response.status_code}. Response: {response.text}",
         )
 
     def _handle_get_actor_by_id(self, param, action_result):
@@ -751,7 +839,9 @@ class Code42V3Connector(BaseConnector):
         actor_id = param.get("actor_id").strip()
         prefer_parent = param.get("prefer_parent")
         try:
-            actor = self._client.actors.v1.get_actor_by_id(actor_id=_quote_path_segment(actor_id), prefer_parent=prefer_parent)
+            actor = self._client.actors.v1.get_actor_by_id(
+                actor_id=_quote_path_segment(actor_id), prefer_parent=prefer_parent
+            )
             action_result.add_data(actor.dict())
             action_result.update_summary(
                 {
@@ -760,8 +850,12 @@ class Code42V3Connector(BaseConnector):
                 }
             )
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to get actor {actor_id}. Error: {e!s}")
-        return action_result.set_status(phantom.APP_SUCCESS, f"Actor with id {actor_id} retrieved successfully")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Failed to get actor {actor_id}. Error: {e!s}"
+            )
+        return action_result.set_status(
+            phantom.APP_SUCCESS, f"Actor with id {actor_id} retrieved successfully"
+        )
 
     def _handle_get_actor_by_name(self, param, action_result):
         """
@@ -777,7 +871,9 @@ class Code42V3Connector(BaseConnector):
         try:
             name = _validate_identifier(name)
             actor_name = _quote_path_segment(name) if prefer_parent else name
-            actor = self._client.actors.v1.get_actor_by_name(name=actor_name, prefer_parent=prefer_parent)
+            actor = self._client.actors.v1.get_actor_by_name(
+                name=actor_name, prefer_parent=prefer_parent
+            )
             action_result.add_data(actor.dict())
             action_result.update_summary(
                 {
@@ -786,8 +882,12 @@ class Code42V3Connector(BaseConnector):
                 }
             )
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to get actor {name}. Error: {e!s}")
-        return action_result.set_status(phantom.APP_SUCCESS, f"Actor with name {name} retrieved successfully")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Failed to get actor {name}. Error: {e!s}"
+            )
+        return action_result.set_status(
+            phantom.APP_SUCCESS, f"Actor with name {name} retrieved successfully"
+        )
 
     def _handle_update_actor(self, param, action_result):
         """
@@ -811,18 +911,28 @@ class Code42V3Connector(BaseConnector):
         if start_date:
             is_valid, error = self._is_valid_date(start_date)
             if not is_valid:
-                return action_result.set_status(phantom.APP_ERROR, f"Invalid start date. Error: {error}")
+                return action_result.set_status(
+                    phantom.APP_ERROR, f"Invalid start date. Error: {error}"
+                )
 
         if end_date:
             is_valid, error = self._is_valid_date(end_date)
             if not is_valid:
-                return action_result.set_status(phantom.APP_ERROR, f"Invalid end date. Error: {error}")
+                return action_result.set_status(
+                    phantom.APP_ERROR, f"Invalid end date. Error: {error}"
+                )
 
         try:
-            response = self._client.actors.v1.update_actor(actor=actor_id, notes=notes, start_date=start_date, end_date=end_date)
+            response = self._client.actors.v1.update_actor(
+                actor=actor_id, notes=notes, start_date=start_date, end_date=end_date
+            )
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to update actor `{actor_id}`. Error: {e}")
-        return action_result.set_status(phantom.APP_SUCCESS, f"Actor with id {actor_id} updated successfully")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Failed to update actor `{actor_id}`. Error: {e}"
+            )
+        return action_result.set_status(
+            phantom.APP_SUCCESS, f"Actor with id {actor_id} updated successfully"
+        )
 
     """
        Case actions
@@ -860,11 +970,21 @@ class Code42V3Connector(BaseConnector):
             error_message = f"Failed to create case. Error: {e!s}. Details: {error_detail}"
             return action_result.set_status(phantom.APP_ERROR, error_message)
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to create case. Error: {e!s}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Failed to create case. Error: {e!s}"
+            )
 
         action_result.add_data(json.loads(case_detail.json()))
-        action_result.update_summary({"case_number": case_detail.number, "case_name": case_detail.name, "status": case_detail.status})
-        return action_result.set_status(phantom.APP_SUCCESS, f"Successfully created case {case_detail.number}")
+        action_result.update_summary(
+            {
+                "case_number": case_detail.number,
+                "case_name": case_detail.name,
+                "status": case_detail.status,
+            }
+        )
+        return action_result.set_status(
+            phantom.APP_SUCCESS, f"Successfully created case {case_detail.number}"
+        )
 
     def _handle_update_case(self, params, action_result):
         """
@@ -881,17 +1001,23 @@ class Code42V3Connector(BaseConnector):
             ActionResult: The action result object which contains the case details.
         """
         case_number = params.get("case_number")
-        ret_val, case_number = self._validate_integer(action_result, case_number, CODE42V3_CASE_NUM_KEY)
+        ret_val, case_number = self._validate_integer(
+            action_result, case_number, CODE42V3_CASE_NUM_KEY
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
         try:
             case = self._client.cases.v1.get_case(case_number)
         except HTTPError as e:
             error_detail = self._extract_http_errors(e)
-            error_message = f"Failed to update case {case_number}. Error: {e!s}. Details: {error_detail}"
+            error_message = (
+                f"Failed to update case {case_number}. Error: {e!s}. Details: {error_detail}"
+            )
             return action_result.set_status(phantom.APP_ERROR, error_message)
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to update case {case_number}. Error: {e!s}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Failed to update case {case_number}. Error: {e!s}"
+            )
 
         if params.get("name"):
             case.name = params.get("name")
@@ -907,16 +1033,29 @@ class Code42V3Connector(BaseConnector):
             valid_statuses = {e.value for e in CaseStatus}
             sanitized_status = status.strip().upper()
             if sanitized_status not in valid_statuses:
-                return action_result.set_status(phantom.APP_ERROR, f"Invalid status. Expected values are: {', '.join(valid_statuses)}")
+                return action_result.set_status(
+                    phantom.APP_ERROR,
+                    f"Invalid status. Expected values are: {', '.join(valid_statuses)}",
+                )
             case.status = CaseStatus(sanitized_status)
         try:
             updated_case = self._client.cases.v1.update(case)
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to update case {case_number}. Error: {e!s}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Failed to update case {case_number}. Error: {e!s}"
+            )
 
         action_result.add_data(json.loads(updated_case.json()))
-        action_result.update_summary({"case_number": updated_case.number, "case_name": updated_case.name, "status": updated_case.status})
-        return action_result.set_status(phantom.APP_SUCCESS, f"Successfully updated case {case_number}")
+        action_result.update_summary(
+            {
+                "case_number": updated_case.number,
+                "case_name": updated_case.name,
+                "status": updated_case.status,
+            }
+        )
+        return action_result.set_status(
+            phantom.APP_SUCCESS, f"Successfully updated case {case_number}"
+        )
 
     def _handle_close_case(self, params, action_result):
         """
@@ -927,32 +1066,49 @@ class Code42V3Connector(BaseConnector):
             ActionResult: The action result object which contains the case details.
         """
         case_number = params.get("case_number")
-        ret_val, case_number = self._validate_integer(action_result, case_number, CODE42V3_CASE_NUM_KEY)
+        ret_val, case_number = self._validate_integer(
+            action_result, case_number, CODE42V3_CASE_NUM_KEY
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
         try:
             case = self._client.cases.v1.get_case(case_number)
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, f"Unable to retrieve case {case_number}. Error: {e!s}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Unable to retrieve case {case_number}. Error: {e!s}"
+            )
 
         if CaseStatus(case.status) == CaseStatus.CLOSED:
             action_result.update_summary({"case_number": case_number, "status": case.status})
-            return action_result.set_status(phantom.APP_SUCCESS, f"Case {case_number} is already closed")
+            return action_result.set_status(
+                phantom.APP_SUCCESS, f"Case {case_number} is already closed"
+            )
 
         try:
             case.status = CaseStatus.CLOSED
             closed_case = self._client.cases.v1.update(case)
         except HTTPError as e:
             error_detail = self._extract_http_errors(e)
-            error_message = f"Failed to close case {case_number}. Error: {e!s}. Details: {error_detail}"
+            error_message = (
+                f"Failed to close case {case_number}. Error: {e!s}. Details: {error_detail}"
+            )
             return action_result.set_status(phantom.APP_ERROR, error_message)
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to close case {case_number}. Error: {e!s}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Failed to close case {case_number}. Error: {e!s}"
+            )
         if CaseStatus(closed_case.status) == CaseStatus.CLOSED:
-            action_result.update_summary({"case_number": closed_case.number, "status": closed_case.status})
-            return action_result.set_status(phantom.APP_SUCCESS, f"Successfully closed case {case_number}")
+            action_result.update_summary(
+                {"case_number": closed_case.number, "status": closed_case.status}
+            )
+            return action_result.set_status(
+                phantom.APP_SUCCESS, f"Successfully closed case {case_number}"
+            )
         else:
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to close case {case_number}. Error: {closed_case.status}")
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                f"Failed to close case {case_number}. Error: {closed_case.status}",
+            )
 
     def _handle_list_cases(self, params, action_result):
         """
@@ -974,12 +1130,19 @@ class Code42V3Connector(BaseConnector):
             valid_statuses = {e.value for e in CaseStatus}
             sanitized_status = status_param.strip().upper()
             if sanitized_status not in valid_statuses:
-                return action_result.set_status(phantom.APP_ERROR, f"Invalid status. Expected values are: {', '.join(valid_statuses)}")
+                return action_result.set_status(
+                    phantom.APP_ERROR,
+                    f"Invalid status. Expected values are: {', '.join(valid_statuses)}",
+                )
             status = CaseStatus(sanitized_status)
         try:
-            cases_iter = self._client.cases.v1.iter_all(assignee=assignee, is_assigned=is_assigned, name=name, status=status)
+            cases_iter = self._client.cases.v1.iter_all(
+                assignee=assignee, is_assigned=is_assigned, name=name, status=status
+            )
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to list cases. Error: {e!s}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Failed to list cases. Error: {e!s}"
+            )
 
         case_count = 0
         for case in cases_iter:
@@ -1000,7 +1163,9 @@ class Code42V3Connector(BaseConnector):
         """
         case_number = param.get("case_number")
 
-        ret_val, case_number = self._validate_integer(action_result, case_number, CODE42V3_CASE_NUM_KEY)
+        ret_val, case_number = self._validate_integer(
+            action_result, case_number, CODE42V3_CASE_NUM_KEY
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
@@ -1009,17 +1174,28 @@ class Code42V3Connector(BaseConnector):
         event_ids = event_ids_param.split(",")
         event_ids = [event_id.strip() for event_id in event_ids if event_id.strip()]
         try:
-            response = self._client.cases.v1.add_file_events_to_case(case_number=case_number, event_ids=event_ids)
+            response = self._client.cases.v1.add_file_events_to_case(
+                case_number=case_number, event_ids=event_ids
+            )
         except HTTPError as e:
             error_detail = self._extract_http_errors(e)
-            error_message = f"Failed to add events to case {case_number}. Error: {e!s}. Details: {error_detail}"
+            error_message = (
+                f"Failed to add events to case {case_number}. Error: {e!s}. Details: {error_detail}"
+            )
             return action_result.set_status(phantom.APP_ERROR, error_message)
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to add events to case {case_number}. Error: {e!s}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Failed to add events to case {case_number}. Error: {e!s}"
+            )
         if not response.ok:
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to add events to case {case_number}. Error: {response.text}")
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                f"Failed to add events to case {case_number}. Error: {response.text}",
+            )
         action_result.update_summary({"added_event_count": len(event_ids)})
-        return action_result.set_status(phantom.APP_SUCCESS, f"Successfully added events to case {case_number}")
+        return action_result.set_status(
+            phantom.APP_SUCCESS, f"Successfully added events to case {case_number}"
+        )
 
     def _handle_add_legalhold_custodian(self, param, action_result):
         """
@@ -1033,13 +1209,17 @@ class Code42V3Connector(BaseConnector):
         matter_id = param.get("matter_id")
         user_id = param.get("user_id")
         try:
-            response = self._client.legal_hold.v1.add_custodian(matter_id=matter_id, user_id=user_id)
+            response = self._client.legal_hold.v1.add_custodian(
+                matter_id=matter_id, user_id=user_id
+            )
         except HTTPError as e:
             error_detail = self._extract_http_errors(e)
             error_message = f"Failed to add custodian to matter {matter_id}. Error: {e!s}. Details: {error_detail}"
             return action_result.set_status(phantom.APP_ERROR, error_message)
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to add custodian to matter {matter_id}. Error: {e!s}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Failed to add custodian to matter {matter_id}. Error: {e!s}"
+            )
         action_result.add_data(json.loads(response.json()))
         action_result.update_summary(
             {
@@ -1048,7 +1228,9 @@ class Code42V3Connector(BaseConnector):
                 "user_id": response.custodian.user_id if response.custodian else user_id,
             }
         )
-        return action_result.set_status(phantom.APP_SUCCESS, f"Successfully added custodian {user_id} to matter {matter_id}")
+        return action_result.set_status(
+            phantom.APP_SUCCESS, f"Successfully added custodian {user_id} to matter {matter_id}"
+        )
 
     def _handle_remove_legalhold_custodian(self, param, action_result):
         """
@@ -1062,19 +1244,26 @@ class Code42V3Connector(BaseConnector):
         matter_id = param.get("matter_id")
         user_id = param.get("user_id")
         try:
-            response = self._client.legal_hold.v1.remove_custodian(matter_id=matter_id, user_id=user_id)
+            response = self._client.legal_hold.v1.remove_custodian(
+                matter_id=matter_id, user_id=user_id
+            )
         except HTTPError as e:
             error_detail = self._extract_http_errors(e)
             error_message = f"Failed to remove custodian {user_id} from matter {matter_id}. Error: {e!s}. Details: {error_detail}"
             return action_result.set_status(phantom.APP_ERROR, error_message)
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to remove custodian {user_id} from matter {matter_id}. Error: {e!s}")
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                f"Failed to remove custodian {user_id} from matter {matter_id}. Error: {e!s}",
+            )
         if not response.ok:
             return action_result.set_status(
                 phantom.APP_ERROR,
                 f"Failed to remove custodian {user_id} from matter {matter_id}. Status code: {response.status_code}. Error: {response.text}",
             )
-        return action_result.set_status(phantom.APP_SUCCESS, f"Successfully removed custodian {user_id} from matter {matter_id}")
+        return action_result.set_status(
+            phantom.APP_SUCCESS, f"Successfully removed custodian {user_id} from matter {matter_id}"
+        )
 
     def _handle_list_available_watchlists(self, param, action_result):
         """
@@ -1090,15 +1279,21 @@ class Code42V3Connector(BaseConnector):
             watchlists_iter = self._client.watchlists.v2.iter_all(actor_id=actor_id)
         except HTTPError as e:
             error_detail = self._extract_http_errors(e)
-            error_message = f"Failed to list available watchlists. Error: {e!s}. Details: {error_detail}"
+            error_message = (
+                f"Failed to list available watchlists. Error: {e!s}. Details: {error_detail}"
+            )
             return action_result.set_status(phantom.APP_ERROR, error_message)
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to list available watchlists. Error: {e!s}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Failed to list available watchlists. Error: {e!s}"
+            )
         for watchlist in watchlists_iter:
             action_result.add_data(watchlist.dict())
             watchlists[watchlist.list_type] = watchlist.watchlist_id
         action_result.update_summary(watchlists)
-        return action_result.set_status(phantom.APP_SUCCESS, "Successfully listed available watchlists")
+        return action_result.set_status(
+            phantom.APP_SUCCESS, "Successfully listed available watchlists"
+        )
 
     def _handle_get_watchlist_id_by_name(self, param, action_result):
         """
@@ -1116,12 +1311,19 @@ class Code42V3Connector(BaseConnector):
             error_message = f"Failed to get watchlist id by name {watchlist_name}. Error: {e!s}. Details: {error_detail}"
             return action_result.set_status(phantom.APP_ERROR, error_message)
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to get watchlist id by name {watchlist_name}. Error: {e!s}")
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                f"Failed to get watchlist id by name {watchlist_name}. Error: {e!s}",
+            )
         if watchlist_id is None:
-            return action_result.set_status(phantom.APP_ERROR, f"Watchlist {watchlist_name} not found")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Watchlist {watchlist_name} not found"
+            )
         action_result.add_data({"watchlistId": watchlist_id})
         action_result.update_summary({"watchlistId": watchlist_id})
-        return action_result.set_status(phantom.APP_SUCCESS, f"Successfully got watchlist id by name {watchlist_name}")
+        return action_result.set_status(
+            phantom.APP_SUCCESS, f"Successfully got watchlist id by name {watchlist_name}"
+        )
 
     def _handle_create_watchlist(self, param, action_result):
         """
@@ -1138,19 +1340,28 @@ class Code42V3Connector(BaseConnector):
         description = param.get("description")
         # validate if watchlist name is valid.
         if not self._is_valid_watchlist_name(watchlist_name):
-            return action_result.set_status(phantom.APP_ERROR, f"Invalid watchlist name `{watchlist_name}`")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Invalid watchlist name `{watchlist_name}`"
+            )
         try:
-            response = self._client.watchlists.v2.create(watchlist_type=WatchlistType(watchlist_name), title=title, description=description)
+            response = self._client.watchlists.v2.create(
+                watchlist_type=WatchlistType(watchlist_name), title=title, description=description
+            )
         except HTTPError as e:
             error_detail = self._extract_http_errors(e)
             error_message = f"Failed to create watchlist {watchlist_name}. Error: {e!s}. Details: {error_detail}"
             return action_result.set_status(phantom.APP_ERROR, error_message)
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to create watchlist {watchlist_name}. Error: {e!s}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Failed to create watchlist {watchlist_name}. Error: {e!s}"
+            )
         action_result.add_data(response.dict())
-        action_result.update_summary({"watchlist_id": response.watchlist_id, "watchlist_name": watchlist_name})
+        action_result.update_summary(
+            {"watchlist_id": response.watchlist_id, "watchlist_name": watchlist_name}
+        )
         return action_result.set_status(
-            phantom.APP_SUCCESS, f"Successfully created watchlist {watchlist_name} with watchlist id: {response.watchlist_id}"
+            phantom.APP_SUCCESS,
+            f"Successfully created watchlist {watchlist_name} with watchlist id: {response.watchlist_id}",
         )
 
     def _handle_delete_watchlist(self, param, action_result):
@@ -1166,18 +1377,27 @@ class Code42V3Connector(BaseConnector):
             response = self._client.watchlists.v2.delete(watchlist_id)
         except HTTPError as e:
             error_detail = self._extract_http_errors(e)
-            error_message = f"Failed to delete watchlist {watchlist_id}. Error: {e!s}. Details: {error_detail}"
+            error_message = (
+                f"Failed to delete watchlist {watchlist_id}. Error: {e!s}. Details: {error_detail}"
+            )
             return action_result.set_status(phantom.APP_ERROR, error_message)
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to delete watchlist {watchlist_id}. Error: {e!s}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Failed to delete watchlist {watchlist_id}. Error: {e!s}"
+            )
         if not response.ok:
             return action_result.set_status(
-                phantom.APP_ERROR, f"Failed to delete watchlist {watchlist_id}. Status code: {response.status_code}. Error: {response.text}"
+                phantom.APP_ERROR,
+                f"Failed to delete watchlist {watchlist_id}. Status code: {response.status_code}. Error: {response.text}",
             )
 
-        action_result.update_summary({"watchlist_id": watchlist_id, "status_code": response.status_code})
+        action_result.update_summary(
+            {"watchlist_id": watchlist_id, "status_code": response.status_code}
+        )
 
-        return action_result.set_status(phantom.APP_SUCCESS, f"Successfully deleted watchlist {watchlist_id}")
+        return action_result.set_status(
+            phantom.APP_SUCCESS, f"Successfully deleted watchlist {watchlist_id}"
+        )
 
     def _handle_add_actors_to_watchlist(self, param, action_result):
         """
@@ -1199,13 +1419,20 @@ class Code42V3Connector(BaseConnector):
             error_message = f"Failed to add actors {actor_ids} to watchlist {watchlist_id}. Error: {e!s}. Details: {error_detail}"
             return action_result.set_status(phantom.APP_ERROR, error_message)
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to add actors {actor_ids} to watchlist {watchlist_id}. Error: {e!s}")
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                f"Failed to add actors {actor_ids} to watchlist {watchlist_id}. Error: {e!s}",
+            )
         if not response.ok:
             return action_result.set_status(
-                phantom.APP_ERROR, f"Failed to add actors {actor_ids} to watchlist {watchlist_id}. Error: {response.text}"
+                phantom.APP_ERROR,
+                f"Failed to add actors {actor_ids} to watchlist {watchlist_id}. Error: {response.text}",
             )
         action_result.update_summary({"added": True, "added_actor_count": len(actor_ids)})
-        return action_result.set_status(phantom.APP_SUCCESS, f"Successfully added actors {actor_ids} to watchlist {watchlist_id}")
+        return action_result.set_status(
+            phantom.APP_SUCCESS,
+            f"Successfully added actors {actor_ids} to watchlist {watchlist_id}",
+        )
 
     def _handle_remove_actors_from_watchlist(self, param, action_result):
         """
@@ -1227,14 +1454,19 @@ class Code42V3Connector(BaseConnector):
             return action_result.set_status(phantom.APP_ERROR, error_message)
         except Exception as e:
             return action_result.set_status(
-                phantom.APP_ERROR, f"Failed to remove actors {actor_ids} from watchlist {watchlist_id}. Error: {e!s}"
+                phantom.APP_ERROR,
+                f"Failed to remove actors {actor_ids} from watchlist {watchlist_id}. Error: {e!s}",
             )
         if not response.ok:
             return action_result.set_status(
-                phantom.APP_ERROR, f"Failed to remove actors {actor_ids} from watchlist {watchlist_id}. Error: {response.text}"
+                phantom.APP_ERROR,
+                f"Failed to remove actors {actor_ids} from watchlist {watchlist_id}. Error: {response.text}",
             )
         action_result.update_summary({"removed": True, "removed_actor_count": len(actor_ids)})
-        return action_result.set_status(phantom.APP_SUCCESS, f"Successfully removed actors {actor_ids} from watchlist {watchlist_id}")
+        return action_result.set_status(
+            phantom.APP_SUCCESS,
+            f"Successfully removed actors {actor_ids} from watchlist {watchlist_id}",
+        )
 
     def _handle_list_actors_in_watchlist(self, param, action_result):
         """
@@ -1247,7 +1479,9 @@ class Code42V3Connector(BaseConnector):
         watchlist_id = param.get("watchlist_id")
         actor_count = 0
         if not watchlist_id:
-            return action_result.set_status(phantom.APP_ERROR, "`watchlist_id` action parameter is required.")
+            return action_result.set_status(
+                phantom.APP_ERROR, "`watchlist_id` action parameter is required."
+            )
         try:
             actors_iter = self._client.watchlists.v2.iter_all_included_actors(watchlist_id)
             for actor in actors_iter:
@@ -1264,7 +1498,10 @@ class Code42V3Connector(BaseConnector):
             )
 
         action_result.update_summary({"watchlist_id": watchlist_id, "total_count": actor_count})
-        return action_result.set_status(phantom.APP_SUCCESS, f"Successfully listed {actor_count} actors in watchlist {watchlist_id}")
+        return action_result.set_status(
+            phantom.APP_SUCCESS,
+            f"Successfully listed {actor_count} actors in watchlist {watchlist_id}",
+        )
 
     def _get_file_content(self, file_hash):
         if not utils.is_sha256(file_hash):
@@ -1322,19 +1559,26 @@ class Code42V3Connector(BaseConnector):
             return action_result.set_status(phantom.APP_ERROR, error_message)
         except Exception as e:
             error_msg = str(e)
-            return action_result.set_status(phantom.APP_ERROR, f"failed to get file content for {file_hash}. Error: {error_msg}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"failed to get file content for {file_hash}. Error: {error_msg}"
+            )
         container_id = self.get_container_id()
         if not container_id:
             return action_result.set_status(phantom.APP_ERROR, "failed to get container id")
         try:
             status = Vault.create_attachment(file_content, container_id, file_name=file_name)
         except Exception as e:
-            return action_result.set_status(phantom.APP_ERROR, f"failed to create attachment for {file_name}. Error: {e!s}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"failed to create attachment for {file_name}. Error: {e!s}"
+            )
         if not status.get("succeeded", False):
             return action_result.set_status(
-                phantom.APP_ERROR, f"failed to create attachment for {file_name}. Error message: {status.get('message', 'Unknown error')}"
+                phantom.APP_ERROR,
+                f"failed to create attachment for {file_name}. Error message: {status.get('message', 'Unknown error')}",
             )
-        status_message = f"{file_name} was successfully downloaded and attached to container {container_id}"
+        status_message = (
+            f"{file_name} was successfully downloaded and attached to container {container_id}"
+        )
         action_result.update_summary(
             {
                 "file_name": file_name,
@@ -1357,7 +1601,9 @@ class Code42V3Connector(BaseConnector):
             try:
                 self._client = self._create_incydr_client()
             except Exception as e:
-                return action_result.set_status(phantom.APP_ERROR, f"Failed to initialize Code42 client: {e}")
+                return action_result.set_status(
+                    phantom.APP_ERROR, f"Failed to initialize Code42 client: {e}"
+                )
 
         handlers = {
             "test_connectivity": self._handle_test_connectivity,

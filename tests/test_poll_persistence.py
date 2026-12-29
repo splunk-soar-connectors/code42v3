@@ -96,7 +96,9 @@ class PollPersistenceTest(unittest.TestCase):
         client.session.get.return_value = response
         poller = Code42v3OnPoll(Mock(), client, {})
 
-        self.assertEqual(poller._get_bounded_json("/v1/sessions", params={"page_size": 1}), {"ok": True})
+        self.assertEqual(
+            poller._get_bounded_json("/v1/sessions", params={"page_size": 1}), {"ok": True}
+        )
         client.session.get.assert_called_once_with(
             "/v1/sessions",
             params={"page_size": 1},
@@ -313,12 +315,19 @@ class PollPersistenceTest(unittest.TestCase):
                 self.assertEqual(status, phantom.APP_ERROR)
         poller._get_bounded_json.assert_not_called()
 
-        with patch("code42v3_on_poll.Session.parse_obj", return_value=self._session("returned-session")):
-            for session_id, encoded_session_id in (("session/id", "session%2Fid"), ("%2e%2e", "%252e%252e")):
+        with patch(
+            "code42v3_on_poll.Session.parse_obj", return_value=self._session("returned-session")
+        ):
+            for session_id, encoded_session_id in (
+                ("session/id", "session%2Fid"),
+                ("%2e%2e", "%252e%252e"),
+            ):
                 with self.subTest(session_id=session_id):
                     poller._get_bounded_json.reset_mock()
                     poller.handle_on_poll({"source_id": session_id}, action_result)
-                    poller._get_bounded_json.assert_called_once_with(f"/v1/sessions/{encoded_session_id}")
+                    poller._get_bounded_json.assert_called_once_with(
+                        f"/v1/sessions/{encoded_session_id}"
+                    )
 
     def test_source_id_artifact_failure_becomes_action_failure(self):
         connector = Mock()
@@ -329,7 +338,9 @@ class PollPersistenceTest(unittest.TestCase):
         poller._get_bounded_json = Mock(return_value={})
         poller._get_session_events = Mock(return_value=[])
         poller._create_or_update_container = Mock(return_value=1)
-        poller._save_artifacts_from_file_event = Mock(side_effect=RuntimeError("artifact lookup failed"))
+        poller._save_artifacts_from_file_event = Mock(
+            side_effect=RuntimeError("artifact lookup failed")
+        )
 
         with patch("code42v3_on_poll.Session.parse_obj", return_value=self._session("session-1")):
             status = poller.handle_on_poll({"source_id": "session-1"}, action_result)
@@ -451,11 +462,16 @@ class PollPersistenceTest(unittest.TestCase):
                     poller._get_session_events(session_id, 10)
         poller._get_bounded_json.assert_not_called()
 
-        for session_id, encoded_session_id in (("session/id", "session%2Fid"), ("%2e%2e", "%252e%252e")):
+        for session_id, encoded_session_id in (
+            ("session/id", "session%2Fid"),
+            ("%2e%2e", "%252e%252e"),
+        ):
             with self.subTest(session_id=session_id):
                 poller._get_bounded_json.reset_mock()
                 poller._get_session_events(session_id, 10)
-                poller._get_bounded_json.assert_called_once_with(f"/v1/sessions/{encoded_session_id}/events", params=None)
+                poller._get_bounded_json.assert_called_once_with(
+                    f"/v1/sessions/{encoded_session_id}/events", params=None
+                )
 
 
 if __name__ == "__main__":
