@@ -419,7 +419,7 @@ class Code42V3Connector(BaseConnector):
         Returns:
             ActionResult: The action result object which contains the file events.
         """
-        self.save_progress(f"In action handler for run query")
+        self.save_progress("In action handler for run query")
 
         start_date = param.get("start_date")
         end_date = param.get("end_date")
