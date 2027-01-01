@@ -141,7 +141,7 @@ class Code42V3Connector(BaseConnector):
                     ), None
 
                 parameter = int(parameter)
-            except:
+            except BaseException:
                 return action_result.set_status(
                     phantom.APP_ERROR, CODE42V3_VALID_INT_MSG.format(param=key)
                 ), None
