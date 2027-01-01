@@ -1,4 +1,4 @@
-# File: code42v3_consts.py
+# This source file is code42v3_consts.py.
 #
 # Copyright (c) 2025-2026 Splunk Inc.
 #

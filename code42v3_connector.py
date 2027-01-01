@@ -1,4 +1,4 @@
-# File: code42v3_connector.py
+# This source file is code42v3_connector.py.
 #
 # Copyright (c) 2025-2026 Splunk Inc.
 #
@@ -252,7 +252,6 @@ class Code42V3Connector(BaseConnector):
             raise RuntimeError("Encountered an error checking for an existing artifact.") from e
         except Exception as e:
             raise RuntimeError("Encountered an error checking for an existing artifact.") from e
-        # return id or None
         if response.json().get("data", None):
             return response.json().get("data", None)[0].get("id", None)
         return None
