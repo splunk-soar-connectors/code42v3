@@ -399,11 +399,9 @@ class Code42V3Connector(BaseConnector):
             )
 
         session_ids = []
-        session_count = 0
-        for session in response_iter:
+        for session_count, session in enumerate(response_iter, start=1):
             action_result.add_data(session.dict())
             session_ids.append(session.session_id)
-            session_count += 1
             if session_count >= results_count:
                 break
 
