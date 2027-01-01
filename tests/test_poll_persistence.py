@@ -72,7 +72,7 @@ class PollPersistenceTest(unittest.TestCase):
         connector.get_asset_id = Mock(return_value="1")
         connector.debug_print = Mock()
 
-        self.assertIsNone(connector.artifact_exists(1, "event-1"))
+        assert connector.artifact_exists(1, "event-1") is None
 
     @patch("code42v3_connector.requests.get")
     @patch("code42v3_connector.get_verify_ssl_setting", return_value=True)
@@ -83,7 +83,7 @@ class PollPersistenceTest(unittest.TestCase):
         connector = Code42V3Connector()
         connector.get_phantom_base_url = Mock(return_value="https://soar.example/")
 
-        self.assertIsNone(connector._get_container(1))
+        assert connector._get_container(1) is None
 
     def test_bounded_json_uses_streaming_sdk_session(self):
         response = Mock()
@@ -96,9 +96,7 @@ class PollPersistenceTest(unittest.TestCase):
         client.session.get.return_value = response
         poller = Code42v3OnPoll(Mock(), client, {})
 
-        self.assertEqual(
-            poller._get_bounded_json("/v1/sessions", params={"page_size": 1}), {"ok": True}
-        )
+        assert poller._get_bounded_json("/v1/sessions", params={"page_size": 1}) == {"ok": True}
         client.session.get.assert_called_once_with(
             "/v1/sessions",
             params={"page_size": 1},
@@ -210,9 +208,9 @@ class PollPersistenceTest(unittest.TestCase):
 
         window_end, page, limited = poller._select_session_window(start, end, [1])
 
-        self.assertTrue(limited)
-        self.assertLess(window_end, end)
-        self.assertEqual(page.total_count, 1)
+        assert limited
+        assert window_end < end
+        assert page.total_count == 1
 
     def test_collect_session_window_accepts_stable_pagination(self):
         poller = Code42v3OnPoll(Mock(), Mock(), {})
@@ -221,7 +219,7 @@ class PollPersistenceTest(unittest.TestCase):
 
         result = poller._collect_session_window(Mock(), Mock(), [1], 2)
 
-        self.assertEqual([session.session_id for session in result], ["a", "b"])
+        assert [session.session_id for session in result] == ["a", "b"]
 
     def test_collect_session_window_rejects_changed_total_count(self):
         poller = Code42v3OnPoll(Mock(), Mock(), {})
@@ -285,7 +283,7 @@ class PollPersistenceTest(unittest.TestCase):
 
         status = poller.handle_on_poll({}, action_result)
 
-        self.assertEqual(status, phantom.APP_ERROR)
+        assert status == phantom.APP_ERROR
         poller._save_last_time.assert_not_called()
 
     def test_path_segment_policy_rejects_empty_and_dot_segments(self):
@@ -295,8 +293,8 @@ class PollPersistenceTest(unittest.TestCase):
                     _quote_path_segment(session_id)
 
     def test_path_segment_policy_encodes_separators_and_encoded_traversal(self):
-        self.assertEqual(_quote_path_segment("session/id"), "session%2Fid")
-        self.assertEqual(_quote_path_segment("%2e%2e"), "%252e%252e")
+        assert _quote_path_segment("session/id") == "session%2Fid"
+        assert _quote_path_segment("%2e%2e") == "%252e%252e"
 
     def test_source_id_uses_path_segment_policy(self):
         connector = Mock()
@@ -312,7 +310,7 @@ class PollPersistenceTest(unittest.TestCase):
         for session_id in ("", ".", ".."):
             with self.subTest(session_id=session_id):
                 status = poller.handle_on_poll({"source_id": session_id}, action_result)
-                self.assertEqual(status, phantom.APP_ERROR)
+                assert status == phantom.APP_ERROR
         poller._get_bounded_json.assert_not_called()
 
         with patch(
@@ -345,8 +343,8 @@ class PollPersistenceTest(unittest.TestCase):
         with patch("code42v3_on_poll.Session.parse_obj", return_value=self._session("session-1")):
             status = poller.handle_on_poll({"source_id": "session-1"}, action_result)
 
-        self.assertEqual(status, phantom.APP_ERROR)
-        self.assertIn("artifact lookup failed", action_result.set_status.call_args.args[1])
+        assert status == phantom.APP_ERROR
+        assert "artifact lookup failed" in action_result.set_status.call_args.args[1]
 
     def test_disappearing_container_becomes_action_failure(self):
         connector = Mock()
@@ -368,7 +366,7 @@ class PollPersistenceTest(unittest.TestCase):
 
         status = poller.handle_on_poll({}, action_result)
 
-        self.assertEqual(status, phantom.APP_ERROR)
+        assert status == phantom.APP_ERROR
         poller._save_last_time.assert_not_called()
 
     def test_malformed_container_update_time_blocks_checkpoint(self):
@@ -393,7 +391,7 @@ class PollPersistenceTest(unittest.TestCase):
 
         status = poller.handle_on_poll({}, action_result)
 
-        self.assertEqual(status, phantom.APP_ERROR)
+        assert status == phantom.APP_ERROR
         poller._save_artifacts_from_file_event.assert_not_called()
         poller._save_last_time.assert_not_called()
 
@@ -420,7 +418,7 @@ class PollPersistenceTest(unittest.TestCase):
 
         status = poller.handle_on_poll({}, action_result)
 
-        self.assertEqual(status, phantom.APP_ERROR)
+        assert status == phantom.APP_ERROR
         poller._create_or_update_container.assert_called_once()
         poller._save_artifacts_from_file_event.assert_not_called()
         poller._save_last_time.assert_not_called()
@@ -447,7 +445,7 @@ class PollPersistenceTest(unittest.TestCase):
 
         status = poller.handle_on_poll({}, action_result)
 
-        self.assertEqual(status, phantom.APP_ERROR)
+        assert status == phantom.APP_ERROR
         poller._save_last_time.assert_not_called()
 
     @patch("code42v3_on_poll.FileEventsPage.parse_obj")

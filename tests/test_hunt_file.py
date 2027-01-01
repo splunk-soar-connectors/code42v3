@@ -60,8 +60,8 @@ class HuntFileTest(unittest.TestCase):
 
         file_content, verified_hash = connector._get_file_content(expected_hash.upper())
 
-        self.assertEqual(file_content, content)
-        self.assertEqual(verified_hash, expected_hash)
+        assert file_content == content
+        assert verified_hash == expected_hash
         stream_file.assert_called_once_with(sha256=expected_hash.upper())
         response.iter_content.assert_called_once_with(chunk_size=HUNT_FILE_DOWNLOAD_CHUNK_SIZE)
         response.close.assert_called_once_with()
@@ -76,8 +76,8 @@ class HuntFileTest(unittest.TestCase):
         with self.assertRaises(Code42FileHashMismatchError) as raised:
             connector._get_file_content(expected_hash)
 
-        self.assertIn(expected_hash, str(raised.exception))
-        self.assertIn(actual_hash, str(raised.exception))
+        assert expected_hash in str(raised.exception)
+        assert actual_hash in str(raised.exception)
         response.close.assert_called_once_with()
 
     def test_declared_oversized_file_is_rejected_before_streaming(self):
@@ -109,8 +109,8 @@ class HuntFileTest(unittest.TestCase):
 
         file_content, verified_hash = connector._get_file_content(expected_hash)
 
-        self.assertEqual(file_content, content)
-        self.assertEqual(verified_hash, expected_hash)
+        assert file_content == content
+        assert verified_hash == expected_hash
         response.close.assert_called_once_with()
 
     @patch("code42v3_connector.Vault.create_attachment")
@@ -123,11 +123,11 @@ class HuntFileTest(unittest.TestCase):
 
         status = connector._handle_hunt_file({"file_hash": expected_hash}, action_result)
 
-        self.assertEqual(status, phantom.APP_ERROR)
+        assert status == phantom.APP_ERROR
         create_attachment.assert_not_called()
         status_message = action_result.set_status.call_args.args[1]
-        self.assertIn(expected_hash, status_message)
-        self.assertIn(hashlib.sha256(content).hexdigest(), status_message)
+        assert expected_hash in status_message
+        assert hashlib.sha256(content).hexdigest() in status_message
 
     @patch("code42v3_connector.Vault.create_attachment")
     def test_verified_file_is_added_to_vault_with_hash_in_summary(self, create_attachment):
@@ -141,7 +141,7 @@ class HuntFileTest(unittest.TestCase):
 
         status = connector._handle_hunt_file({"file_hash": expected_hash}, action_result)
 
-        self.assertEqual(status, phantom.APP_SUCCESS)
+        assert status == phantom.APP_SUCCESS
         create_attachment.assert_called_once_with(content, 42, file_name=expected_hash)
         action_result.update_summary.assert_called_once_with(
             {
@@ -163,8 +163,8 @@ class HuntFileTest(unittest.TestCase):
 
         status = connector._handle_hunt_file({"file_hash": expected_hash}, action_result)
 
-        self.assertEqual(status, phantom.APP_ERROR)
-        self.assertIn("unavailable", action_result.set_status.call_args.args[1])
+        assert status == phantom.APP_ERROR
+        assert "unavailable" in action_result.set_status.call_args.args[1]
         response.close.assert_called_once_with()
 
 
