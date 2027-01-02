@@ -169,9 +169,11 @@ class PollPersistenceTest(unittest.TestCase):
         connector._client_id = "client-id"
         connector._client_secret = object()
 
-        with patch("code42v3_connector.incydr.Client", return_value=sdk_client):
-            with self.assertRaisesRegex(RuntimeError, "Redirect responses are not allowed"):
-                connector._create_incydr_client()
+        with (
+            patch("code42v3_connector.incydr.Client", return_value=sdk_client),
+            self.assertRaisesRegex(RuntimeError, "Redirect responses are not allowed"),
+        ):
+            connector._create_incydr_client()
 
         response.iter_content.assert_not_called()
 
@@ -191,9 +193,11 @@ class PollPersistenceTest(unittest.TestCase):
         connector._client_id = "client-id"
         connector._client_secret = object()
 
-        with patch("code42v3_connector.incydr.Client", return_value=sdk_client):
-            with self.assertRaisesRegex(ValueError, "OAuth response exceeded"):
-                connector._create_incydr_client()
+        with (
+            patch("code42v3_connector.incydr.Client", return_value=sdk_client),
+            self.assertRaisesRegex(ValueError, "OAuth response exceeded"),
+        ):
+            connector._create_incydr_client()
 
     def test_select_session_window_bounds_an_overfull_range(self):
         poller = Code42v3OnPoll(Mock(), Mock(), {})
@@ -288,9 +292,11 @@ class PollPersistenceTest(unittest.TestCase):
 
     def test_path_segment_policy_rejects_empty_and_dot_segments(self):
         for session_id in ("", ".", ".."):
-            with self.subTest(session_id=session_id):
-                with self.assertRaisesRegex(ValueError, "non-empty strings"):
-                    _quote_path_segment(session_id)
+            with (
+                self.subTest(session_id=session_id),
+                self.assertRaisesRegex(ValueError, "non-empty strings"),
+            ):
+                _quote_path_segment(session_id)
 
     def test_path_segment_policy_encodes_separators_and_encoded_traversal(self):
         assert _quote_path_segment("session/id") == "session%2Fid"
@@ -455,9 +461,11 @@ class PollPersistenceTest(unittest.TestCase):
         poller._get_bounded_json = Mock(return_value={"queryResult": {}})
 
         for session_id in ("", ".", ".."):
-            with self.subTest(session_id=session_id):
-                with self.assertRaisesRegex(ValueError, "non-empty strings"):
-                    poller._get_session_events(session_id, 10)
+            with (
+                self.subTest(session_id=session_id),
+                self.assertRaisesRegex(ValueError, "non-empty strings"),
+            ):
+                poller._get_session_events(session_id, 10)
         poller._get_bounded_json.assert_not_called()
 
         for session_id, encoded_session_id in (
